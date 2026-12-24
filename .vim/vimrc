@@ -21,14 +21,22 @@
 " This must be first, because it changes other options as a side effect.
 set nocompatible
 
+"Copy to system clipboard - see: https://stackoverflow.com/questions/11489428/how-can-i-make-vim-paste-from-and-copy-to-the-systems-clipboard/20961530#20961530
+"Paste with Control+Shift+v
+vnoremap <C-c> "+y
+
 " Make backspace behave in a sane manner.
 set backspace=indent,eol,start
 
 " Switch syntax highlighting on
 syntax on
 
+" Italics for my favorite color scheme
+let g:palenight_terminal_italics=1
 let g:gruvbox_italic=1
-colorscheme gruvbox
+
+let g:lightline = { 'colorscheme': 'palenight' }
+
 set background=dark
 set hlsearch
 
@@ -57,19 +65,69 @@ filetype plugin indent on
 
 set number relativenumber
 
-" Courtesy of Leeren Chang
+" Courtesy of Leeren Chang (i.e youtube.com/watch?v=Gs1VDYnS-Ac)
 let $RTP=split(&runtimepath, ',')[0]
 let $RC="$HOME/.vim/vimrc"
+
+set laststatus=2 " For statusline to work
+
+if !has('gui_running')
+  set t_Co=256
+endif
 
 set hidden
 set noswapfile
 set path+=.,**
 set wildmenu
 set incsearch
-set statusline=%F[%L][%{&ff}]%y[%04l,%04v]
-"set mouse=a
+set mouse=a
+" Settings to use for writing
+map <f12> :setlocal spell! spelllang=en_us<cr>
+set wrap
+"set statusline=%F[%L][%{&ff}]%y[%04l,%04v]
+
+let g:vimwiki_list = [{'path': '~/vimwiki/', 'syntax': 'markdown', 'ext': 'md'}]
+let g:vimwiki_global_ext = 0
+
+function! s:goyo_enter()
+  if executable('tmux') && strlen($TMUX)
+    silent !tmux set status off
+    silent !tmux list-panes -F '\#F' | grep -q Z || tmux resize-pane -Z
+  endif
+  set noshowmode
+  set noshowcmd
+  set scrolloff=999
+  Limelight
+  " ...
+endfunction
+
+function! s:goyo_leave()
+  if executable('tmux') && strlen($TMUX)
+    silent !tmux set status on
+    silent !tmux list-panes -F '\#F' | grep -q Z && tmux resize-pane -Z
+  endif
+  set showmode
+  set showcmd
+  set scrolloff=5
+  Limelight!
+  " ...
+endfunction
+
+autocmd! User GoyoEnter nested call <SID>goyo_enter()
+autocmd! User GoyoLeave nested call <SID>goyo_leave()
+"
+let g:goyo_with = 125
+let g:limelight_default_coefficient = 0.7
+
+"Thanks to YY Ahn at https://www.youtube.com/watch?v=2cIdnfT5zxA
+"map <leader>gy = :Goyo<cr>  "gy conflicts with a CoC binding so I must change
+"it
+"map <leader>ll = :Limelight!!<cr>
+"autocmd! User GoyoEnter Limelight
+"autocmd! User GoyoLeave Limelight!
 
 inoremap <nowait> jj <Esc>
+nmap <silent> ,/ :nohlsearch<CR>
 
 
 " Required to eliminate delays caused by plugins, like vim-airline. 
@@ -127,6 +185,21 @@ let g:user_emmet_settings = {
 \}
 
 " Type ('G) to access the .vim/vimrc.plug file
-if filereadable(expand("~/.vim/vimrc.plug"))
-    source ~/.vim/vimrc.plug
-endif
+" if filereadable(expand("~/.vim/vimrc.plug"))
+"     source ~/.vim/vimrc.plug
+" endif
+
+call plug#begin('~/.vim/plugged')
+Plug 'neoclide/coc.nvim', {'branch': 'release'}
+Plug 'morhetz/gruvbox'
+Plug 'drewtempelmeyer/palenight.vim'
+Plug 'itchyny/lightline.vim'
+Plug 'junegunn/goyo.vim'
+Plug 'junegunn/limelight.vim'
+Plug 'tpope/vim-commentary'
+Plug 'python/black'
+Plug 'mattn/emmet-vim'
+Plug 'vimwiki/vimwiki'
+call plug#end()
+
+colorscheme palenight 

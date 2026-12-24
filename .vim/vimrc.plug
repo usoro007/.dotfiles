@@ -9,3 +9,5 @@ Plug 'python/black'
 Plug 'mattn/emmet-vim'
 
 call plug#end()
+
+colorscheme 'gruvbox'
